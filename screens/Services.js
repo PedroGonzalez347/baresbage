@@ -4,8 +4,12 @@ import { styles } from '../styles';
 
 export default function Services() {
   const servicos = [
-    { id: '1', nome: 'Guia Turístico', descricao: 'Guia experiente para city tour.' },
-    { id: '2', nome: 'Transporte Local', descricao: 'Transporte confortável e seguro.' },
+    { id: '1', nome: 'Guia de Bares (Bar Crawl)', descricao: 'Tour guiado pelos melhores pubs da cidade.' },
+    { id: '2', nome: 'Reservas de Mesas', descricao: 'Reserve mesa nos bares parceiros com antecedência.' },
+    { id: '3', nome: 'Música ao Vivo', descricao: 'Programação diária com artistas locais e agenda de shows.' },
+    { id: '4', nome: 'Catering e Eventos', descricao: 'Serviço de catering para festas e eventos privados nos espaços dos bares.' },
+    { id: '5', nome: 'Entrega de Bebidas', descricao: 'Delivery rápido de bebidas e petiscos dos bares parceiros.' },
+    { id: '6', nome: 'Transporte Local', descricao: 'Transporte confortável e seguro entre os pontos da rota.' },
   ];
 
   return (

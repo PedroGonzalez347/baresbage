@@ -1,5 +1,5 @@
-import React, { useRef } from 'react';
-import { View, Text, FlatList, TouchableOpacity } from 'react-native';
+import React from 'react';
+import { View, Text, FlatList, TouchableOpacity, Alert, Platform, ToastAndroid } from 'react-native';
 import { styles } from '../styles';
 import { useFavorites, useFavoritesActions } from '../contexts/FavoritesContext';
 
@@ -7,16 +7,19 @@ export default function Favorites() {
   const favoritos = useFavorites();
   const { removeFavorite } = useFavoritesActions();
 
-  const lastTapRef = useRef({});
-  const DOUBLE_DELAY = 300;
-  const handleDoubleTapRemove = (item) => {
-    const key = `${item.type}-${item.id}`;
-    const now = Date.now();
-    const last = lastTapRef.current[key] || 0;
-    if (now - last < DOUBLE_DELAY) {
-      removeFavorite(item.id, item.type);
+  const showMessage = (msg) => {
+    if (Platform.OS === 'android') {
+      ToastAndroid.show(msg, ToastAndroid.SHORT);
+    } else {
+      Alert.alert(msg);
     }
-    lastTapRef.current[key] = now;
+  };
+
+  // remover por botão simples (mantido abaixo)
+
+  const handleRemove = (item) => {
+    removeFavorite(item.id, item.type);
+    showMessage(`${item.name} removido dos favoritos`);
   };
 
   return (
@@ -26,15 +29,13 @@ export default function Favorites() {
         data={favoritos}
         keyExtractor={(item) => `${item.type}-${item.id}`}
         renderItem={({ item }) => (
-          <TouchableOpacity onPress={() => handleDoubleTapRemove(item)}>
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>{item.name}</Text>
-              <Text style={styles.cardSubtitle}>{item.type}</Text>
-              <TouchableOpacity onPress={() => removeFavorite(item.id, item.type)} style={styles.removeButton}>
-                <Text style={styles.removeButtonText}>Remover</Text>
-              </TouchableOpacity>
-            </View>
-          </TouchableOpacity>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{item.name}</Text>
+            <Text style={styles.cardSubtitle}>{item.type}</Text>
+            <TouchableOpacity onPress={() => handleRemove(item)} style={styles.removeButton}>
+              <Text style={styles.removeButtonText}>Remover</Text>
+            </TouchableOpacity>
+          </View>
         )}
         ListEmptyComponent={() => (
           <View style={styles.card}>

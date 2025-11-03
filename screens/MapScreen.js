@@ -1,5 +1,5 @@
-import React, { useRef } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, Alert, Platform, ToastAndroid, Modal, Pressable } from 'react-native';
 import MapView, { Marker, Callout } from 'react-native-maps';
 import { styles } from '../styles';
 import { useFavorites, useFavoritesActions } from '../contexts/FavoritesContext';
@@ -42,28 +42,38 @@ export default function MapScreen() {
 
   const isFavorited = (item) => !!favorites.find((f) => f.id === item.id && f.type === item.type);
 
+  const showMessage = (msg) => {
+    if (Platform.OS === 'android') {
+      ToastAndroid.show(msg, ToastAndroid.SHORT);
+    } else {
+      Alert.alert(msg);
+    }
+  };
+
   const toggleFavorite = (item) => {
-    if (isFavorited(item)) {
+    const already = isFavorited(item);
+    if (already) {
       removeFavorite(item.id, item.type);
+      showMessage(`${item.name} removido dos favoritos`);
     } else {
       addFavorite(item);
+      showMessage(`${item.name} adicionado aos favoritos`);
     }
   };
 
-  // double-tap detection per item
-  const lastTapRef = useRef({});
-  const DOUBLE_DELAY = 300; // ms
-  const handleDoubleTapToggle = (item) => {
-    const key = `${item.type}-${item.id}`;
-    const now = Date.now();
-    const last = lastTapRef.current[key] || 0;
-    if (now - last < DOUBLE_DELAY) {
-      // double tap detected
-      toggleFavorite(item);
-    }
-    lastTapRef.current[key] = now;
+  // botão simples para alternar favorito
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedLocal, setSelectedLocal] = useState(null);
+
+  const openLocalModal = (local) => {
+    setSelectedLocal(local);
+    setModalVisible(true);
   };
 
+  const closeLocalModal = () => {
+    setSelectedLocal(null);
+    setModalVisible(false);
+  };
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Gastronomia Bagé</Text>
@@ -82,26 +92,46 @@ export default function MapScreen() {
             coordinate={{ latitude: local.latitude, longitude: local.longitude }}
             title={local.nome}
             description={`Visite o ${local.nome}!`}
+            onPress={() => openLocalModal(local)}
           >
-            <Callout>
-              <View style={{ width: 200 }}>
+            <Callout tooltip>
+              <View style={{ width: 220, backgroundColor: 'white', padding: 8, borderRadius: 8 }}>
                 <Text style={{ fontWeight: 'bold' }}>{local.nome}</Text>
-                <Text>Toque para favoritar itens deste local:</Text>
-                {(sampleMenu[local.id] || []).map((item) => (
-                  <View key={item.id} style={{ paddingVertical: 6 }}>
-                    <Text style={{ color: '#007a14' }}>{item.type}: {item.name}</Text>
-                    <TouchableOpacity onPress={() => handleDoubleTapToggle(item)} style={{ marginTop: 4 }}>
-                      <Text style={{ color: isFavorited(item) ? '#c00' : '#007a14' }}>
-                        {isFavorited(item) ? 'Desfavoritar' : 'Favoritar'} (toque 2x)
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                ))}
+                <Text>Toque no marcador para abrir o menu.</Text>
               </View>
             </Callout>
           </Marker>
         ))}
       </MapView>
+
+      {/* Modal mais confiável para interações (botões) */}
+      <Modal
+        visible={modalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={closeLocalModal}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center' }}>
+          <View style={{ width: '90%', backgroundColor: 'white', borderRadius: 8, padding: 16 }}>
+            <Text style={{ fontWeight: 'bold', fontSize: 18, marginBottom: 8 }}>{selectedLocal?.nome}</Text>
+            <Text style={{ marginBottom: 12 }}>Itens disponíveis:</Text>
+            {(sampleMenu[selectedLocal?.id] || []).map((item) => (
+              <View key={item.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 }}>
+                <View>
+                  <Text style={{ color: '#007a14' }}>{item.type}: {item.name}</Text>
+                </View>
+                <TouchableOpacity onPress={() => { toggleFavorite(item); }} style={{ paddingHorizontal: 12, paddingVertical: 6 }}>
+                  <Text style={{ color: isFavorited(item) ? '#c00' : '#007a14' }}>{isFavorited(item) ? 'Desfavoritar' : 'Favoritar'}</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+
+            <Pressable onPress={closeLocalModal} style={{ marginTop: 12, alignSelf: 'flex-end' }}>
+              <Text style={{ color: '#007a14' }}>Fechar</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
